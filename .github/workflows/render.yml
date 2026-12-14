@@ -1,0 +1,42 @@
+name: Render Animasi Tebu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg unzip
+
+      - name: Extract project
+        run: |
+          unzip animasi_tebu_project.zip -d project
+
+      - name: Install dependencies
+        working-directory: project
+        run: npm install --legacy-peer-deps
+
+      - name: Prepare browser
+        working-directory: project
+        run: npx remotion browser ensure
+
+      - name: Render video
+        working-directory: project
+        run: |
+          npx remotion render src/index.ts Tebu out/video.mp4 --concurrency=1 --crf=18 --gl=swangle
+          ffmpeg -y -i out/video.mp4 -i public/voice.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -shortest out/final.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-tebu
+          path: project/out/final.mp4
